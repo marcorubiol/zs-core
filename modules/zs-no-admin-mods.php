@@ -281,16 +281,22 @@ function zs_no_admin_mods_is_exempt_user() {
  * the user's actual role — including super-admin on multisite.
  */
 add_filter( 'map_meta_cap', function ( $caps, $cap ) {
+	// Cheapest, user-independent check FIRST. map_meta_cap fires on every
+	// current_user_can() in the request, and resolving the current user from
+	// here re-enters the auth stack: a plugin that validates a token on
+	// determine_current_user and checks a capability while doing it recurses
+	// back into this filter. Unblocked caps (~all of them) must never touch
+	// wp_get_current_user().
+	if ( ! in_array( $cap, zs_no_admin_mods_blocked_caps(), true ) ) {
+		return $caps;
+	}
 	if ( zs_no_admin_mods_is_legit_channel() ) {
 		return $caps;
 	}
 	if ( zs_no_admin_mods_is_exempt_user() ) {
 		return $caps;
 	}
-	if ( in_array( $cap, zs_no_admin_mods_blocked_caps(), true ) ) {
-		return array( 'do_not_allow' );
-	}
-	return $caps;
+	return array( 'do_not_allow' );
 }, 10, 2 );
 
 /**

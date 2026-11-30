@@ -17,6 +17,33 @@
 
 define( 'ABSPATH', __DIR__ . '/' );
 
+/* ── worker mode: `php this.php ORDER` checks the map_meta_cap filter never
+ *    resolves the current user for an unblocked cap. Resolving it from inside
+ *    map_meta_cap recurses with plugins that validate tokens on
+ *    determine_current_user and check a capability while doing it. ──────── */
+if ( isset( $argv[1] ) && 'ORDER' === $argv[1] ) {
+	$GLOBALS['zs_filters'] = array();
+	$GLOBALS['zs_user_calls'] = 0;
+	function add_action() { return true; }
+	function add_filter( $hook, $cb ) { $GLOBALS['zs_filters'][ $hook ][] = $cb; return true; }
+	function __return_false() { return false; }
+	function __return_true() { return true; }
+	function get_option( $k, $d = false ) { return 'zs_nam_operator_ids' === $k ? array( 1 ) : $d; }
+	function wp_get_current_user() {
+		$GLOBALS['zs_user_calls']++;
+		return (object) array( 'ID' => 2, 'user_email' => 'client@example.com' );
+	}
+	require __DIR__ . '/../modules/zs-no-admin-mods.php';
+	$f    = $GLOBALS['zs_filters']['map_meta_cap'][0];
+	$out  = array();
+	$r    = $f( array( 'edit_posts' ), 'edit_posts' );
+	$out[] = ( $r === array( 'edit_posts' ) && 0 === $GLOBALS['zs_user_calls'] ) ? 'unblocked-ok' : 'unblocked-BAD';
+	$r    = $f( array( 'install_plugins' ), 'install_plugins' );
+	$out[] = ( $r === array( 'do_not_allow' ) && 1 === $GLOBALS['zs_user_calls'] ) ? 'blocked-ok' : 'blocked-BAD';
+	echo implode( ',', $out );
+	exit( 0 );
+}
+
 /* ── worker mode: `php this.php <CONST>` prints the gate's verdict ───────── */
 if ( isset( $argv[1] ) ) {
 	$c = $argv[1];
@@ -78,6 +105,10 @@ check( channel( 'NONE' ) === 'BLOCKED', 'a bare request (browser) is blocked' );
 $xmlrpc = channel( 'XMLRPC_REQUEST' );
 check( $xmlrpc === 'XML-RPC disabled.', 'xmlrpc.php is 403-exited with its own message [' . $xmlrpc . ']' );
 check( 'EXEMPT' !== $xmlrpc, 'xmlrpc never reaches the channel gate at all' );
+
+/* ── filter order: unblocked caps return before the user is resolved ────── */
+$order = channel( 'ORDER' );
+check( $order === 'unblocked-ok,blocked-ok', 'map_meta_cap skips wp_get_current_user() for unblocked caps, still blocks install_plugins [' . $order . ']' );
 
 /* ── the blocked set itself: a silent edit here is a silent hole ─────────── */
 $blocked = zs_no_admin_mods_blocked_caps_probe();
