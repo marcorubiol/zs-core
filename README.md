@@ -121,12 +121,11 @@ curl -s "https://site.example/?zs_fleet_check_now=1&zs_fleet_secret=<secret>"
 # updated:        yes
 ```
 
-For the whole fleet, use the included push script (manifest at
-`deploy/fleet.txt`):
+For the whole fleet, use `zs-maintenance au-push` from the private `fleet-toolkit` repo (or the deprecated push script pointing `ZS_FLEET_MANIFEST` at your private manifest):
 
 ```bash
-./deploy/fleet-push.sh           # all sites
-./deploy/fleet-push.sh paellasencasa.com   # one site
+./deploy/fleet-push.sh                 # all sites in ZS_FLEET_MANIFEST
+./deploy/fleet-push.sh site.example    # one site
 ```
 
 The trigger is idempotent: if the site is already on the latest

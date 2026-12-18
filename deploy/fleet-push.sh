@@ -20,15 +20,15 @@
 # don't abort the run — keep going so a single broken site doesn't
 # block the rest).
 #
-# Manifest is deploy/fleet.txt — one bare hostname per line.
+# Manifest lives in private fleet-toolkit (one bare hostname per line);
+# override with ZS_FLEET_MANIFEST=/path/to/fleet.txt.
 #
 # Usage:
-#   ./deploy/fleet-push.sh                  # all sites in fleet.txt
-#   ./deploy/fleet-push.sh paellasencasa.com  # one specific site
+#   ./deploy/fleet-push.sh                  # all sites in manifest
+#   ./deploy/fleet-push.sh site.example     # one specific site
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MANIFEST="$ROOT/deploy/fleet.txt"
+MANIFEST="${ZS_FLEET_MANIFEST:-$HOME/Developer/fleet-toolkit/scripts/maintenance/fleet.txt}"
 
 if [[ $# -ge 1 ]]; then
 	# Single-site override.
